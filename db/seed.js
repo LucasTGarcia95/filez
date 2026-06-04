@@ -1,90 +1,31 @@
-import db from "#db/client";
+import db from "./client.js";
+import { getAllFolders } from "./queries/folders.js";
 
-export default async function seed() {
-  // Clear tables
-  await db.query(`DELETE FROM files`);
-  await db.query(`DELETE FROM folders`);
+async function seed() {
+  await db.connect();
 
-  // Insert folders
-  const folderResults = await Promise.all([
-    db.query(`INSERT INTO folders (name) VALUES ('Documents') RETURNING *`),
-    db.query(`INSERT INTO folders (name) VALUES ('Pictures') RETURNING *`),
-    db.query(`INSERT INTO folders (name) VALUES ('Music') RETURNING *`),
-  ]);
+  await db.query("DELETE FROM files");
+  await db.query("DELETE FROM folders");
 
-  const [documents, pictures, music] = folderResults.map((r) => r.rows[0]);
+  const folderNames = ["Documents", "Pictures", "Music"];
 
-  // Insert files
-  await Promise.all([
-    // Documents
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('resume.pdf', 12000, $1)`,
-      [documents.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('notes.txt', 3000, $1)`,
-      [documents.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('todo.md', 1500, $1)`,
-      [documents.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('budget.xlsx', 9000, $1)`,
-      [documents.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('ideas.docx', 5000, $1)`,
-      [documents.id],
-    ),
+  for (const name of folderNames) {
+    await db.query("INSERT INTO folders (name) VALUES ($1)", [name]);
+  }
 
-    // Pictures
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('cat.png', 200000, $1)`,
-      [pictures.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('dog.jpg', 180000, $1)`,
-      [pictures.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('vacation.jpeg', 250000, $1)`,
-      [pictures.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('profile.png', 90000, $1)`,
-      [pictures.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('banner.png', 120000, $1)`,
-      [pictures.id],
-    ),
+  const folders = await getAllFolders();
 
-    // Music
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('song1.mp3', 3000000, $1)`,
-      [music.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('song2.mp3', 3200000, $1)`,
-      [music.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('song3.mp3', 2800000, $1)`,
-      [music.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('song4.mp3', 3500000, $1)`,
-      [music.id],
-    ),
-    db.query(
-      `INSERT INTO files (name, size, folder_id) VALUES ('song5.mp3', 3100000, $1)`,
-      [music.id],
-    ),
-  ]);
+  for (const folder of folders) {
+    for (let i = 1; i <= 5; i++) {
+      await db.query(
+        "INSERT INTO files (name, size, folder_id) VALUES ($1, $2, $3)",
+        [`file${i}.txt`, i * 100, folder.id],
+      );
+    }
+  }
+
+  console.log("Database seeded.");
+  await db.end();
 }
 
-seed().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+seed();

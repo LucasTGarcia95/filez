@@ -2,7 +2,8 @@
   "name": "filez",
   "type": "module",
   "imports": {
-    "#*": "./*.js"
+    "#app": "./server/app.js",
+    "#db/*": "./db/*"
   },
   "scripts": {
     "start": "node --env-file=.env server.js",
